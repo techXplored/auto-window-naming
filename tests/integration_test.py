@@ -24,6 +24,11 @@ shutil.copy2(fixture, other_fixture)
 
 user = C.WinDLL('user32', use_last_error=True)
 kernel = C.WinDLL('kernel32', use_last_error=True)
+user.SetThreadDpiAwarenessContext.argtypes = [W.HANDLE]
+user.SetThreadDpiAwarenessContext.restype = W.HANDLE
+# Native column widths are physical pixels; use the same coordinate context
+# as the per-monitor-aware application when clicking its header controls.
+assert user.SetThreadDpiAwarenessContext(C.c_void_p(-4))
 callback_type = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
 user.EnumWindows.argtypes = [callback_type, W.LPARAM]
 user.GetWindowThreadProcessId.argtypes = [W.HWND, C.POINTER(W.DWORD)]
@@ -41,10 +46,12 @@ user.GetDlgItem.restype = W.HWND
 user.IsWindowVisible.argtypes = [W.HWND]
 user.RemovePropW.argtypes = [W.HWND, W.LPCWSTR]
 user.RemovePropW.restype = W.HANDLE
+user.GetClientRect.argtypes = [W.HWND, C.POINTER(W.RECT)]
 kernel.GetProcessHandleCount.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]
 kernel.VirtualAllocEx.argtypes = [W.HANDLE, C.c_void_p, C.c_size_t, W.DWORD, W.DWORD]
 kernel.VirtualAllocEx.restype = C.c_void_p
 kernel.WriteProcessMemory.argtypes = [W.HANDLE, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
+kernel.ReadProcessMemory.argtypes = [W.HANDLE, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]
 kernel.VirtualFreeEx.argtypes = [W.HANDLE, C.c_void_p, C.c_size_t, W.DWORD]
 
 checks = []
@@ -107,6 +114,9 @@ class ListItem(C.Structure):
 def select_filtered(query):
     set_text(panel_control(2006), query)
     eventually('window filter: ' + query, lambda: user.SendMessageW(panel_control(2001), 0x1004, 0, 0) == 1)
+    select_row(0)
+
+def select_row(index):
     item = ListItem()
     item.state = item.state_mask = 3  # LVIS_SELECTED | LVIS_FOCUSED
     remote = kernel.VirtualAllocEx(int(watcher._handle), None, C.sizeof(item), 0x3000, 4)
@@ -115,9 +125,50 @@ def select_filtered(query):
         written = C.c_size_t()
         assert kernel.WriteProcessMemory(int(watcher._handle), remote, C.byref(item), C.sizeof(item), C.byref(written))
         assert written.value == C.sizeof(item)
-        assert user.SendMessageW(panel_control(2001), 0x102B, 0, remote)
+        assert user.SendMessageW(panel_control(2001), 0x102B, index, remote)
     finally:
         assert kernel.VirtualFreeEx(int(watcher._handle), remote, 0, 0x8000)
+
+def list_cells():
+    row_count = user.SendMessageW(panel_control(2001), 0x1004, 0, 0)
+    buffer = C.create_unicode_buffer(2048)
+    size = C.sizeof(ListItem) + C.sizeof(buffer)
+    remote = kernel.VirtualAllocEx(int(watcher._handle), None, size, 0x3000, 4)
+    assert remote
+    rows = []
+    try:
+        item = ListItem()
+        item.text = remote + C.sizeof(ListItem)
+        item.text_capacity = len(buffer)
+        for index in range(row_count):
+            cells = []
+            for column in range(4):
+                item.subitem = column
+                written = C.c_size_t()
+                assert kernel.WriteProcessMemory(int(watcher._handle), remote, C.byref(item), C.sizeof(item), C.byref(written))
+                user.SendMessageW(panel_control(2001), 0x1073, index, remote)
+                assert kernel.ReadProcessMemory(int(watcher._handle), item.text, C.byref(buffer), C.sizeof(buffer), C.byref(written))
+                cells.append(buffer.value)
+            rows.append(cells)
+        return rows
+    finally:
+        assert kernel.VirtualFreeEx(int(watcher._handle), remote, 0, 0x8000)
+
+def click_column(column):
+    window_list = panel_control(2001)
+    header = user.SendMessageW(window_list, 0x101F, 0, 0)
+    rectangle = W.RECT()
+    assert header and user.GetClientRect(header, C.byref(rectangle))
+    widths = [user.SendMessageW(window_list, 0x101D, index, 0) for index in range(4)]
+    x = sum(widths[:column]) + widths[column] // 2
+    y = max(1, rectangle.bottom // 2)
+    point = (y << 16) | x
+    user.SendMessageW(header, 0x0201, 1, point)
+    user.SendMessageW(header, 0x0202, 0, point)
+
+def ordered(column, descending=False):
+    values = [row[column] for row in list_cells()]
+    return len(values) == 3 and values == sorted(values, key=str.casefold, reverse=descending)
 
 def select_mode(mode):
     combo = panel_control(2002)
@@ -248,6 +299,27 @@ try:
     user.SendMessageW(panel_control(2005), 0x00F5, 0, 0)
     command('--manage')
     eventually('Manage windows panel opens', lambda: bool(panel_window()) and user.IsWindowVisible(panel_window()))
+    set_text(panel_control(2006), 'AWN')
+    eventually('all synthetic rows ready for sorting', lambda: user.SendMessageW(panel_control(2001), 0x1004, 0, 0) == 3)
+    for column, label in enumerate(('title', 'application', 'naming mode', 'status')):
+        click_column(column)
+        eventually(label + ' header sorts ascending', lambda column=column: ordered(column))
+        click_column(column)
+        eventually(label + ' header toggles descending', lambda column=column: ordered(column, True))
+    rows = list_cells()
+    select_row(next(index for index, row in enumerate(rows) if row[1] == 'OtherApp.exe'))
+    select_mode(2)
+    set_text(panel_control(2003), 'AWN draft preserved while sorting')
+    click_column(0)
+    eventually('sorting retains the selected window and unsaved title', lambda:
+        caption(panel_control(2003)) == 'AWN draft preserved while sorting' and
+        list_cells()[user.SendMessageW(panel_control(2001), 0x100C, -1, 2)][1] == 'OtherApp.exe')
+    set_text(unrelated, 'AWN zzz changed caption')
+    command('--refresh')
+    eventually('active sort survives a live caption change and refresh', lambda: ordered(0))
+    assert caption(panel_control(2003)) == 'AWN draft preserved while sorting'
+    checks.append({'check': 'live row reordering preserves the custom title draft', 'passed': True})
+    set_text(unrelated, 'AWN fixture original')
     select_filtered('OtherApp.exe')
     assert user.SendMessageW(panel_control(2002), 0x0146, 0, 0) == 2
     checks.append({'check': 'other applications offer unchanged/custom modes only', 'passed': True})

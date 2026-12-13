@@ -14,7 +14,7 @@
 #include <stddef.h>
 
 #define APP_NAME L"Taskbar Title Manager"
-#define APP_VERSION L"1.1.1"
+#define APP_VERSION L"1.1.2"
 #define TITLE_CAP 2048
 #define CUSTOM_CAP 512
 #define MAX_WINDOWS 256

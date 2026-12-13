@@ -15,6 +15,8 @@ static WindowIdentity selected;
 static BOOL rebuilding;
 static int dpi = 96;
 static WCHAR last_query[128];
+static int sort_column = -1;
+static BOOL sort_descending;
 
 static int scaled(int value) { return MulDiv(value, dpi, 96); }
 static HWND control(HWND parent, const WCHAR *klass, const WCHAR *text, DWORD style, int id) {
@@ -135,14 +137,61 @@ static void append_number(WCHAR *text, size_t capacity, unsigned int number) {
     ordered[count] = 0;
     append_text(text, capacity, ordered);
 }
+static const WCHAR *sort_text(const WindowInfo *window, int column) {
+    switch (column) {
+    case 1: return window->app;
+    case 2: return AWN_ModeName(window->mode);
+    case 3: return window->status;
+    default: return window->caption;
+    }
+}
+static int compare_text(const WCHAR *left, const WCHAR *right) {
+    int result = CompareStringOrdinal(left, -1, right, -1, TRUE);
+    return result ? result - CSTR_EQUAL : 0;
+}
+static int compare_windows(const WindowInfo *left, const WindowInfo *right) {
+    int result = compare_text(sort_text(left, sort_column), sort_text(right, sort_column));
+    if (!result) result = compare_text(left->caption, right->caption);
+    if (!result) result = compare_text(left->app, right->app);
+    if (!result && left->identity.pid != right->identity.pid)
+        result = left->identity.pid < right->identity.pid ? -1 : 1;
+    if (!result && left->identity.window != right->identity.window)
+        result = (ULONG_PTR)left->identity.window < (ULONG_PTR)right->identity.window ? -1 : 1;
+    return sort_descending ? -result : result;
+}
+static void update_sort_arrows(void) {
+    HWND header = ListView_GetHeader(list);
+    HDITEMW item;
+    int column;
+    for (column = 0; column < 4; ++column) {
+        memset(&item, 0, sizeof(item)); item.mask = HDI_FORMAT;
+        if (!Header_GetItem(header, column, &item)) continue;
+        item.fmt &= ~(HDF_SORTUP | HDF_SORTDOWN);
+        if (column == sort_column) item.fmt |= sort_descending ? HDF_SORTDOWN : HDF_SORTUP;
+        Header_SetItem(header, column, &item);
+    }
+}
 void AWN_ManagerRefresh(void) {
     static WCHAR query[128], count_text[128];
-    int count, index, old_count, selected_row = -1, managed = 0;
+    int order[MAX_WINDOWS];
+    int count, index, position, value, source_index, old_count, selected_row = -1, managed = 0;
     BOOL structural = FALSE;
     LVITEMW item;
     if (!panel || !IsWindowVisible(panel)) return;
     AWN_PruneRules();
     count = AWN_CopyWindows(incoming, MAX_WINDOWS);
+    for (index = 0; index < count; ++index) order[index] = index;
+    if (sort_column >= 0) {
+        /* Move indices rather than the large caption records. Deterministic
+         * ties keep equal rows from jumping when desktop z-order changes. */
+        for (index = 1; index < count; ++index) {
+            value = order[index]; position = index;
+            while (position > 0 && compare_windows(&incoming[value], &incoming[order[position - 1]]) < 0) {
+                order[position] = order[position - 1]; --position;
+            }
+            order[position] = value;
+        }
+    }
     GetWindowTextW(find_edit, query, ARRAYSIZE(query));
     if (lstrcmpW(query, last_query)) {
         memset(&selected, 0, sizeof(selected)); load_editor();
@@ -150,10 +199,11 @@ void AWN_ManagerRefresh(void) {
     }
     old_count = shown_count; shown_count = 0;
     for (index = 0; index < count; ++index) {
-        if (!contains(incoming[index].caption, query) && !contains(incoming[index].app, query) &&
-            !AWN_SameWindow(&incoming[index].identity, &selected)) continue;
-        if (shown_count >= old_count || !AWN_SameWindow(&shown[shown_count].identity, &incoming[index].identity)) structural = TRUE;
-        shown[shown_count++] = incoming[index];
+        source_index = order[index];
+        if (!contains(incoming[source_index].caption, query) && !contains(incoming[source_index].app, query) &&
+            !AWN_SameWindow(&incoming[source_index].identity, &selected)) continue;
+        if (shown_count >= old_count || !AWN_SameWindow(&shown[shown_count].identity, &incoming[source_index].identity)) structural = TRUE;
+        shown[shown_count++] = incoming[source_index];
     }
     if (old_count != shown_count) structural = TRUE;
     rebuilding = TRUE;
@@ -264,6 +314,14 @@ static LRESULT CALLBACK panel_proc(HWND window, UINT message, WPARAM wparam, LPA
     }
     case WM_NOTIFY: {
         NMHDR *notification = (NMHDR *)lparam;
+        if (notification->idFrom == ID_WINDOW_LIST && notification->code == LVN_COLUMNCLICK) {
+            int column = ((NMLISTVIEW *)lparam)->iSubItem;
+            if (column >= 0 && column < 4) {
+                sort_descending = sort_column == column ? !sort_descending : FALSE;
+                sort_column = column; update_sort_arrows(); AWN_ManagerRefresh();
+            }
+            return 0;
+        }
         if (notification->idFrom == ID_WINDOW_LIST && notification->code == LVN_ITEMCHANGED && !rebuilding) {
             int index = ListView_GetNextItem(list, -1, LVNI_SELECTED);
             if (index >= 0 && index < shown_count && !AWN_SameWindow(&selected, &shown[index].identity)) {

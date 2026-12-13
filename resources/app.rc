@@ -2,8 +2,8 @@
 1 ICON "app.ico"
 1 RT_MANIFEST "app.manifest"
 1 VERSIONINFO
- FILEVERSION 1,1,1,0
- PRODUCTVERSION 1,1,1,0
+ FILEVERSION 1,1,2,0
+ PRODUCTVERSION 1,1,2,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -16,12 +16,12 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "TechXplored\0"
    VALUE "FileDescription", "Custom taskbar titles and automatic ChatGPT captions\0"
-   VALUE "FileVersion", "1.1.1\0"
+   VALUE "FileVersion", "1.1.2\0"
    VALUE "InternalName", "TaskbarTitleManager\0"
    VALUE "LegalCopyright", "Copyright (c) 2026 TechXplored\0"
    VALUE "OriginalFilename", "TaskbarTitleManager.exe\0"
    VALUE "ProductName", "Taskbar Title Manager\0"
-   VALUE "ProductVersion", "1.1.1\0"
+   VALUE "ProductVersion", "1.1.2\0"
   END
  END
  BLOCK "VarFileInfo"

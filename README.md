@@ -28,6 +28,8 @@ Other applications start unmanaged. **Automatic ChatGPT titles by default** is e
 
 Choices are saved for the current open window and survive a utility restart. A different or reopened window receives the defaults; custom names are not guessed from its application or previous title. Closed-window rules are discarded. Refreshes preserve text you have entered but not yet applied.
 
+Click any column header to sort the list. Click it again to reverse the order; the arrow shows the current direction. Sorting is case-insensitive and stays active as window titles and statuses refresh. Your selected window and any unapplied custom title stay selected while rows move.
+
 ## Startup and removal
 
 Right-click the notification-area icon and choose **Start when I sign in** to enable startup for your current Windows account. Startup is optional and off by default. Sign-in startup runs quietly in the notification area. Choose the EXE's permanent folder first; if you move it later, run it from the new location and enable startup again. An existing startup entry for the previous AutoWindowNaming.exe in the same folder is migrated to the new filename. Earlier quiet-startup behavior is preserved.
@@ -92,7 +94,7 @@ python tools/verify_release.py
 
 The integration runner preserves/restores this application's settings and startup entry. Its synthetic provider verifies caption behavior without editing real conversations. The release audit repeats the build, checks the PE imports/security flags, and opens the native panel from an isolated folder with only the Windows system directory on PATH. Test outputs and private diagnostic TSV files remain under the ignored `build/` folder.
 
-Detailed pass/fail results are public in [validation/v1.1.1](validation/v1.1.1/). [VALIDATION.md](VALIDATION.md) records tested scope and limits. Earlier 1.0.0 results remain in [validation/v1.0.0](validation/v1.0.0/).
+Detailed pass/fail results are public in [validation/v1.1.2](validation/v1.1.2/). [VALIDATION.md](VALIDATION.md) records tested scope and limits. Earlier results remain in the versioned [validation](validation/) folders.
 
 ## License
 

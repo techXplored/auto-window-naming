@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2
+
+- Sort by title, application, naming mode, or status by clicking its column header.
+- Toggle ascending/descending order and show the active direction in the header.
+- Keep sorting across live refreshes while retaining the selected window and unapplied custom text.
+- Add native header-click integration checks using per-monitor DPI coordinates.
+
 ## 1.1.1
 
 - Rename the application and download executable to Taskbar Title Manager / TaskbarTitleManager.exe.
