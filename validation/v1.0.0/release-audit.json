@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "executable_sha256": "dfc9e927ae34317f6bf6edc94bcca5388ed8984a085cf04e80c5b1d14ea14c23",
+  "reproducible_rebuild": true,
+  "isolated_folder_with_system_path_only": true,
+  "binary_audit": {
+    "passed": true,
+    "architecture": "x64",
+    "bytes": 36352,
+    "sha256": "dfc9e927ae34317f6bf6edc94bcca5388ed8984a085cf04e80c5b1d14ea14c23",
+    "imports": [
+      "KERNEL32.dll",
+      "USER32.dll",
+      "SHELL32.dll",
+      "ole32.dll",
+      "OLEAUT32.dll",
+      "OLEACC.dll",
+      "ADVAPI32.dll"
+    ],
+    "clr_header": false,
+    "delay_imports": false,
+    "aslr": true,
+    "nx": true,
+    "high_entropy_va": true
+  },
+  "live_window_count": 11,
+  "available_document_title_count": 5,
+  "private_report_published": false,
+  "scope": "Current Windows machine; this is not a separate clean-VM test."
+}

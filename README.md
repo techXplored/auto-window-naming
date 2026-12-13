@@ -63,6 +63,10 @@ The result is `build\AutoWindowNaming.exe`. The freestanding C build links no C 
 
 `tests/window_fixture.c` implements a synthetic accessibility provider for integration testing; it is never included in the portable download. See [VALIDATION.md](VALIDATION.md) for the tested scope and outstanding platform coverage.
 
+## Published checks
+
+The [version 1.0.0 validation evidence](validation/v1.0.0/) includes the detailed pass/fail results and binary audit. The test runners and synthetic provider are public alongside the application source. Run `python tools/verify_release.py` after building to repeat the build-equality, import, and fresh-folder checks. Test outputs and diagnostic TSV files stay in the ignored build folder.
+
 ## License
 
 Original application code and documentation are available under the [MIT license](LICENSE). See [NOTICE.md](NOTICE.md) for build tools and operating system dependencies. This is an independent TechXplored utility, unaffiliated with OpenAI or Microsoft.

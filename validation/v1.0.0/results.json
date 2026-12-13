@@ -1,0 +1,155 @@
+{
+  "version": "1.0.0",
+  "validated_at_utc": "2026-12-13T07:04:15.951069+00:00",
+  "host": "Windows 11 x64, build 26100",
+  "integration_checks": [
+    {
+      "check": "fixture opens: ChatGPT.exe",
+      "passed": true
+    },
+    {
+      "check": "fixture opens: OtherApp.exe",
+      "passed": true
+    },
+    {
+      "check": "inspection reads accessibility title without changing caption",
+      "passed": true
+    },
+    {
+      "check": "automatic initial caption",
+      "passed": true
+    },
+    {
+      "check": "automatic chat switch",
+      "passed": true
+    },
+    {
+      "check": "fixture opens: ChatGPT.exe",
+      "passed": true
+    },
+    {
+      "check": "new window detected",
+      "passed": true
+    },
+    {
+      "check": "tool windows and other process names excluded",
+      "passed": true
+    },
+    {
+      "check": "pause stops automatic updates",
+      "passed": true
+    },
+    {
+      "check": "manual refresh works while paused",
+      "passed": true
+    },
+    {
+      "check": "Unicode and line-break normalization",
+      "passed": true
+    },
+    {
+      "check": "empty titles preserve last caption",
+      "passed": true
+    },
+    {
+      "check": "unrelated document ID rejected",
+      "passed": true
+    },
+    {
+      "check": "provider recovers after title unavailable",
+      "passed": true
+    },
+    {
+      "check": "minimized window refreshes after restore",
+      "passed": true
+    },
+    {
+      "check": "duplicate launch exits and original keeps running",
+      "passed": true
+    },
+    {
+      "check": "startup toggle writes quoted user-only command and removes it",
+      "passed": true
+    },
+    {
+      "check": "repeated refresh handle count remains bounded",
+      "passed": true,
+      "before": 257,
+      "after": 257
+    },
+    {
+      "check": "clean exit",
+      "passed": true
+    },
+    {
+      "check": "global screen-reader setting preserved",
+      "passed": true
+    }
+  ],
+  "binary_audit": {
+    "passed": true,
+    "architecture": "x64",
+    "bytes": 36352,
+    "sha256": "dfc9e927ae34317f6bf6edc94bcca5388ed8984a085cf04e80c5b1d14ea14c23",
+    "imports": [
+      "KERNEL32.dll",
+      "USER32.dll",
+      "SHELL32.dll",
+      "ole32.dll",
+      "OLEAUT32.dll",
+      "OLEACC.dll",
+      "ADVAPI32.dll"
+    ],
+    "clr_header": false,
+    "delay_imports": false,
+    "aslr": true,
+    "nx": true,
+    "high_entropy_va": true
+  },
+  "reproducible_rebuild": true,
+  "isolated_folder_with_system_path_only": true,
+  "live_chatgpt_windows_detected": 10,
+  "live_document_titles_available": 5,
+  "live_caption_corrected": true,
+  "authenticode": "unsigned",
+  "limits": [
+    "No separate clean Windows VM was tested.",
+    "Windows 10 and ARM64 were not tested on separate machines.",
+    "Unavailable/suspended windows can retain captions until restored.",
+    "Direct import audit does not enumerate Windows components internal dependencies."
+  ],
+  "release_source_commit": "20f42122076b2af41a11ad858b13dc1e792d8fcd",
+  "public_artifact_downloads_verified": [
+    {
+      "name": "AutoWindowNaming-v1.0.0-source.zip",
+      "url": "https://github.com/techXplored/auto-window-naming/releases/download/v1.0.0/AutoWindowNaming-v1.0.0-source.zip",
+      "bytes": 23225,
+      "sha256": "5f611d564f1f8c40ea0d6ad7897078dcf68cb6bd8aa9625f633a9e2b57ac3fb9"
+    },
+    {
+      "name": "AutoWindowNaming-v1.0.0-windows-x64.zip",
+      "url": "https://github.com/techXplored/auto-window-naming/releases/download/v1.0.0/AutoWindowNaming-v1.0.0-windows-x64.zip",
+      "bytes": 14554,
+      "sha256": "24a3574e1d6c6b66e1182fd04e86eebe7bacd6b8ddb3114707da5591a325c8ed"
+    },
+    {
+      "name": "AutoWindowNaming.exe",
+      "url": "https://github.com/techXplored/auto-window-naming/releases/download/v1.0.0/AutoWindowNaming.exe",
+      "bytes": 36352,
+      "sha256": "dfc9e927ae34317f6bf6edc94bcca5388ed8984a085cf04e80c5b1d14ea14c23"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "url": "https://github.com/techXplored/auto-window-naming/releases/download/v1.0.0/SHA256SUMS.txt",
+      "bytes": 294,
+      "sha256": "5da2527816feabaf120936354c939548af9d891ce1f2842a7d12ecc5b3777a1b"
+    }
+  ],
+  "static_analysis": {
+    "tool": "LLVM/Clang 23.1.7 static analyzer",
+    "passed": true,
+    "diagnostics": 0,
+    "command": "x86_64-w64-mingw32-clang --analyze -std=c11 -Wall -Wextra -Werror -ffreestanding -fno-builtin -Xanalyzer -analyzer-output=text src/auto_window_naming.c"
+  },
+  "build_warning_policy": "Wall, Wextra, Werror; no compile warnings accepted"
+}
