@@ -16,7 +16,7 @@ test_dir = source / 'build/test-fixture'
 test_dir.mkdir(exist_ok=True)
 fixture = test_dir / 'ChatGPT.exe'
 other_fixture = test_dir / 'OtherApp.exe'
-exe = source / 'build/AutoWindowNaming.exe'
+exe = source / 'build/TaskbarTitleManager.exe'
 subprocess.run([str(compiler), '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror', '-municode', '-mwindows',
                 str(source / 'tests/window_fixture.c'), '-o', str(fixture),
                 '-luiautomationcore', '-lole32', '-loleaut32', '-luuid'], check=True)
@@ -320,14 +320,14 @@ try:
     command('--quit')
     assert watcher.wait(timeout=5) == 0
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, run_key_path) as key:
-        winreg.SetValueEx(key, run_name, 0, winreg.REG_SZ, '"' + str(exe) + '"')
+        winreg.SetValueEx(key, run_name, 0, winreg.REG_SZ, '"' + str(exe.with_name('AutoWindowNaming.exe')) + '" --background')
     watcher = subprocess.Popen([str(exe), '--background'], creationflags=subprocess.CREATE_NO_WINDOW)
     user.SetWindowTextW(unrelated, 'Natural caption after updater restart')
     eventually('custom choices survive an updater restart', lambda: caption(unrelated) == 'AWN remembered custom title')
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key_path) as key:
         migrated, _ = winreg.QueryValueEx(key, run_name)
     assert migrated == '"' + str(exe) + '" --background'
-    checks.append({'check': 'legacy startup registration migrates to quiet background mode', 'passed': True})
+    checks.append({'check': 'previous executable startup registration migrates to the renamed EXE', 'passed': True})
     user.SendMessageW(target, 0x800A, 1, 0)
     eventually('automatic per-window choice survives restart', lambda: caption(target) == 'AWN test — Beta')
     assert user.RemovePropW(unrelated, 'TechXplored.AutoWindowNaming.WindowIdentity.1')

@@ -14,7 +14,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
-executable = root / 'build/AutoWindowNaming.exe'
+executable = root / 'build/TaskbarTitleManager.exe'
 assert executable.is_file(), 'Build the program first with build.cmd'
 assert os.environ.get('LLVM_MINGW'), 'Set LLVM_MINGW to the build toolchain folder'
 first = hashlib.sha256(executable.read_bytes()).hexdigest()
@@ -23,7 +23,7 @@ second = hashlib.sha256(executable.read_bytes()).hexdigest()
 assert first == second, 'Rebuilding did not produce identical bytes'
 audit = json.loads(subprocess.check_output([sys.executable, str(root / 'tools/verify_binary.py'),
                                            str(executable)], text=True))
-portable = root / 'build/release-audit-portable'
+portable = root / 'build/release-audit-portable-111'
 results = root / 'build/test-results'
 portable.mkdir(exist_ok=True)
 results.mkdir(exist_ok=True)
@@ -39,6 +39,7 @@ user.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
 user.FindWindowW.restype = ctypes.c_void_p
 user.GetDlgItem.argtypes = [ctypes.c_void_p, ctypes.c_int]
 user.GetDlgItem.restype = ctypes.c_void_p
+user.GetWindowTextW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
 assert not user.FindWindowW('TechXplored.AutoWindowNaming.1', None), 'Close the running updater before the isolated GUI check'
 process = subprocess.Popen([str(portable / executable.name), '--background'], cwd=portable, env=environment)
 try:
@@ -56,6 +57,9 @@ try:
             break
         time.sleep(.1)
     assert panel and all(user.GetDlgItem(panel, identifier) for identifier in range(2001, 2011))
+    panel_title = ctypes.create_unicode_buffer(256)
+    user.GetWindowTextW(panel, panel_title, len(panel_title))
+    assert panel_title.value == 'Manage windows — Taskbar Title Manager'
 finally:
     subprocess.run([str(portable / executable.name), '--quit'], env=environment, timeout=5)
     try:
@@ -67,6 +71,7 @@ rows = private_report.read_text('utf-8').splitlines()[1:]
 report = {'passed': True, 'executable_sha256': first, 'reproducible_rebuild': True,
           'isolated_folder_with_system_path_only': True, 'binary_audit': audit,
           'isolated_native_manager_opened': True,
+          'native_manager_title': panel_title.value,
           'live_window_count': len(rows), 'available_document_title_count': sum(row.endswith('\tOK') for row in rows),
           'private_report_published': False,
           'scope': 'Current Windows machine; this is not a separate clean-VM test.'}

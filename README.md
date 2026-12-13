@@ -1,8 +1,12 @@
-# Auto Window Naming
+# Taskbar Title Manager
 
-Automatic ChatGPT window titles and custom names for selected application windows. A free, portable Windows utility from TechXplored, written in C.
+Custom taskbar and Alt+Tab titles for selected application windows, with automatic chat titles for ChatGPT. A free, portable Windows utility from TechXplored, written in C.
 
-**Download `AutoWindowNaming.exe` and run it. No installer, AutoHotkey, .NET, Python, Visual C++ Redistributable, or additional runtime installation is required.**
+**Download `TaskbarTitleManager.exe` and run it. No installer, AutoHotkey, .NET, Python, Visual C++ Redistributable, or additional runtime installation is required.**
+
+## What changes
+
+The utility changes the **Windows window caption** used by taskbar thumbnail previews and Alt+Tab. A standard Windows title bar can show the same caption. Applications that draw their own title bar or in-app header can keep displaying separate text; that application-drawn text is outside the utility's scope. It does not rename a document, chat, or tab inside the application.
 
 ## Download and use
 
@@ -26,7 +30,7 @@ Choices are saved for the current open window and survive a utility restart. A d
 
 ## Startup and removal
 
-Right-click the notification-area icon and choose **Start when I sign in** to enable startup for your current Windows account. Startup is optional and off by default. Sign-in startup runs quietly in the notification area. Choose the EXE's permanent folder first; if you move it later, run it from the new location and enable startup again. An existing 1.0 startup entry for the same EXE is upgraded to quiet background mode.
+Right-click the notification-area icon and choose **Start when I sign in** to enable startup for your current Windows account. Startup is optional and off by default. Sign-in startup runs quietly in the notification area. Choose the EXE's permanent folder first; if you move it later, run it from the new location and enable startup again. An existing startup entry for the previous AutoWindowNaming.exe in the same folder is migrated to the new filename. Earlier quiet-startup behavior is preserved.
 
 To remove the utility, turn off **Start when I sign in**, choose **Exit**, and delete the EXE. Saved choices are local to your account under `HKEY_CURRENT_USER\Software\TechXplored\AutoWindowNaming`; uninstalling by deleting the EXE does not erase these preferences. Exiting stops title enforcement; an application can retain its last caption until it updates the caption itself.
 
@@ -53,15 +57,15 @@ The optional `--inspect` command saves current ChatGPT captions and accessibilit
 ## Command line
 
 ```text
-AutoWindowNaming.exe                       Open Manage windows and run the updater
-AutoWindowNaming.exe --manage              Open the panel, starting the updater if needed
-AutoWindowNaming.exe --background          Run in the notification area
-AutoWindowNaming.exe --inspect report.tsv  Read ChatGPT titles without changing captions
-AutoWindowNaming.exe --once                Apply current window choices once and exit
-AutoWindowNaming.exe --refresh             Refresh the running updater, even while paused
-AutoWindowNaming.exe --pause               Pause automatic title changes
-AutoWindowNaming.exe --resume              Resume title changes
-AutoWindowNaming.exe --quit                Exit the running updater
+TaskbarTitleManager.exe                       Open Manage windows and run the updater
+TaskbarTitleManager.exe --manage              Open the panel, starting the updater if needed
+TaskbarTitleManager.exe --background          Run in the notification area
+TaskbarTitleManager.exe --inspect report.tsv  Read ChatGPT titles without changing captions
+TaskbarTitleManager.exe --once                Apply current window choices once and exit
+TaskbarTitleManager.exe --refresh             Refresh the running updater, even while paused
+TaskbarTitleManager.exe --pause               Pause automatic title changes
+TaskbarTitleManager.exe --resume              Resume title changes
+TaskbarTitleManager.exe --quit                Exit the running updater
 ```
 
 Exit codes: `0` success, `2` initialization or argument error, `3` diagnostic report could not be opened, `4` no running instance for a control command. A successful inspection can still contain unavailable titles; check each row's status.
@@ -77,7 +81,7 @@ set "LLVM_MINGW=C:\tools\llvm-mingw-20261202-ucrt-x86_64"
 build.cmd
 ```
 
-The result is `build\AutoWindowNaming.exe`. The freestanding C build links no C runtime, compiler runtime, C++ library, or third-party application framework. The GUI uses Windows' own common controls and drawing components.
+The result is `build\TaskbarTitleManager.exe`. The freestanding C build links no C runtime, compiler runtime, C++ library, or third-party application framework. The GUI uses Windows' own common controls and drawing components.
 
 With a development Python installation, close the running updater and run:
 
@@ -88,8 +92,10 @@ python tools/verify_release.py
 
 The integration runner preserves/restores this application's settings and startup entry. Its synthetic provider verifies caption behavior without editing real conversations. The release audit repeats the build, checks the PE imports/security flags, and opens the native panel from an isolated folder with only the Windows system directory on PATH. Test outputs and private diagnostic TSV files remain under the ignored `build/` folder.
 
-Detailed pass/fail results are public in [validation/v1.1.0](validation/v1.1.0/). [VALIDATION.md](VALIDATION.md) records tested scope and limits. Earlier 1.0.0 results remain in [validation/v1.0.0](validation/v1.0.0/).
+Detailed pass/fail results are public in [validation/v1.1.1](validation/v1.1.1/). [VALIDATION.md](VALIDATION.md) records tested scope and limits. Earlier 1.0.0 results remain in [validation/v1.0.0](validation/v1.0.0/).
 
 ## License
 
 Original code, icon, and documentation are available under the [MIT license](LICENSE). See [NOTICE.md](NOTICE.md) for build tools and Windows dependencies. This independent TechXplored utility is unaffiliated with OpenAI or Microsoft.
+
+The internal preferences, window identity tags, and single-instance identifiers retain their earlier names for compatibility. Existing window choices do not need to be recreated. The GitHub repository URL remains unchanged so earlier links continue to work.

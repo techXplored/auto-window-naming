@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+- Rename the application and download executable to Taskbar Title Manager / TaskbarTitleManager.exe.
+- Clarify taskbar and Alt+Tab caption wording, including the limit for application-drawn headers.
+- Migrate same-folder startup entries from the previous executable while preserving saved window choices.
+- Keep the automatic ChatGPT naming mode and existing repository links.
+
 ## 1.1.0
 
 - Add a native Manage windows panel with application/window search and live status.

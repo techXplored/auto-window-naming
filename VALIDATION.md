@@ -1,4 +1,4 @@
-# Validation for version 1.1.0
+# Validation for version 1.1.1
 
 Validated on Windows 11 x64, build 26100. The release is unsigned.
 
@@ -6,7 +6,7 @@ All **51 integration checks passed**. They cover the original automatic ChatGPT 
 
 The repeated-refresh resource check uses one controlled synthetic accessibility provider so activity in the user's other ChatGPT windows does not distort the handle comparison. The test runner preserves and restores this application's existing preferences and startup setting. Its test fixtures do not navigate or edit real conversations.
 
-The native panel was also inspected with desktop accessibility and screenshots. A custom title was applied to a synthetic application while a synthetic ChatGPT window retained automatic chat titles. No private window screenshots or diagnostic title reports are published.
+The management layout was visually inspected for 1.1.0 using synthetic windows. Version 1.1.1 changes branding and caption wording; its current native-panel smoke check verifies the renamed window title and all expected controls. No private window screenshots or diagnostic title reports are published.
 
 The release audit rebuilt identical bytes, inspected the PE, and opened the actual native management panel from a folder containing only the EXE, with PATH limited to Windows System32. Direct imports are nine Windows system DLLs, including the operating system's GDI and common-controls components. No CLR header, delay imports, C runtime, or compiler runtime is linked. ASLR, high-entropy address space, and NX are enabled. The C sources passed the LLVM/Clang 23.1.7 static analyzer without diagnostics.
 
@@ -14,6 +14,6 @@ The diagnostic reader also read 7 available titles from 12 live ChatGPT windows;
 
 No separate clean Windows VM, Windows 10 machine, or ARM64 machine was tested. Native layout was inspected at the current display configuration; multiple physical DPI configurations were not exhaustively tested. The DLL audit covers direct imports rather than every internal dependency of Windows. Static analysis and passing tests do not prove the absence of defects.
 
-SHA-256 of AutoWindowNaming.exe: `9d9c855ffcbbdfb79a8c869cf3e4bd12dfc39c6bf9a2cde235397ea99a42b8f8`
+SHA-256 of TaskbarTitleManager.exe: `2489a2765ce20496807816fca6174d9f6e678564f378d901840fcebbe0b8434d`
 
-Detailed outcomes and provenance: [validation/v1.1.0](validation/v1.1.0/). Repeat checks with `python tests/integration_test.py` and `python tools/verify_release.py` after building. Development Python and LLVM-MinGW are needed for these source checks; download users need neither.
+Detailed outcomes and provenance: [validation/v1.1.1](validation/v1.1.1/). Repeat checks with `python tests/integration_test.py` and `python tools/verify_release.py` after building. Development Python and LLVM-MinGW are needed for these source checks; download users need neither.

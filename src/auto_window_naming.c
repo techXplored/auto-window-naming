@@ -340,6 +340,19 @@ static BOOL startup_command(WCHAR *command, size_t capacity) {
     return append_text(command, capacity, path) && append_text(command, capacity, L"\" --background");
 }
 
+static BOOL previous_startup_command(WCHAR *command, size_t capacity) {
+    static WCHAR path[32768];
+    WCHAR *basename;
+    DWORD length = GetModuleFileNameW(NULL, path, ARRAYSIZE(path));
+    if (!length || length >= ARRAYSIZE(path)) return FALSE;
+    basename = path + length;
+    while (basename > path && basename[-1] != L'\\') --basename;
+    if (lstrcmpiW(basename, L"TaskbarTitleManager.exe")) return FALSE;
+    *basename = 0;
+    copy_text(command, capacity, L"\"");
+    return append_text(command, capacity, path) && append_text(command, capacity, L"AutoWindowNaming.exe\" --background");
+}
+
 static BOOL startup_enabled(void) {
     HKEY key;
     static WCHAR actual[32770], expected[32770];
@@ -356,6 +369,13 @@ static BOOL startup_enabled(void) {
     /* Recognize the 1.0 startup command after replacing an older EXE. */
     expected[lstrlenW(expected) - 13] = 0;
     g_legacy_startup = !lstrcmpiW(actual, expected);
+    if (!g_legacy_startup && previous_startup_command(expected, ARRAYSIZE(expected))) {
+        g_legacy_startup = !lstrcmpiW(actual, expected);
+        if (!g_legacy_startup) {
+            expected[lstrlenW(expected) - 13] = 0;
+            g_legacy_startup = !lstrcmpiW(actual, expected);
+        }
+    }
     return g_legacy_startup;
 }
 
@@ -397,13 +417,13 @@ static void add_tray(void) {
     g_tray.hIcon = LoadIconW(g_instance, MAKEINTRESOURCEW(1));
     if (!g_tray.hIcon) g_tray.hIcon = LoadIconW(NULL, IDI_APPLICATION);
     copy_text(g_tray.szTip, ARRAYSIZE(g_tray.szTip),
-              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — window titles");
+              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — taskbar titles");
     Shell_NotifyIconW(NIM_ADD, &g_tray);
 }
 
 static void update_tray(void) {
     copy_text(g_tray.szTip, ARRAYSIZE(g_tray.szTip),
-              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — window titles");
+              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — taskbar titles");
     g_tray.uFlags = NIF_TIP;
     Shell_NotifyIconW(NIM_MODIFY, &g_tray);
 }
@@ -452,12 +472,13 @@ static LRESULT CALLBACK app_window(HWND window, UINT message, WPARAM wparam, LPA
         case CMD_STARTUP: toggle_startup(); break;
         case CMD_ABOUT:
             MessageBoxW(window, APP_NAME L" " APP_VERSION L"\r\n\r\n"
-                L"Automatic ChatGPT titles and custom titles for selected windows.\r\n"
+                L"Custom Windows/taskbar captions and automatic ChatGPT titles.\r\n"
                 L"Free software by TechXplored.\r\n\r\n"
                 L"Windows 10/11 x64. No additional runtime installation.\r\n"
                 L"Choose Manage windows from the tray menu.\r\n"
                 L"Window choices and custom titles are saved for your account.\r\n"
                 L"No conversation messages or network requests.\r\n\r\n"
+                L"An app's own header may display separate text.\r\n\r\n"
                 L"https://techxplored.xyz/tools/auto-window-naming.html", APP_NAME, MB_OK); break;
         case CMD_EXIT: DestroyWindow(window); break;
         }

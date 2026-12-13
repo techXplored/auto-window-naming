@@ -1,6 +1,6 @@
 # Build tools and operating system components
 
-Auto Window Naming is an original C implementation. It contains no AutoHotkey interpreter, AutoHotkey UIA library, .NET application code, or vendored third-party application library.
+Taskbar Title Manager is an original C implementation, previously named Auto Window Naming. It contains no AutoHotkey interpreter, AutoHotkey UIA library, .NET application code, or vendored third-party application library.
 
 The reference release is built with LLVM-MinGW 20261202 (LLVM/Clang 23.1.7 and MinGW-w64 headers/import libraries). The toolchain is a build dependency and is not included in the release download. LLVM is licensed under Apache-2.0 with LLVM exceptions; MinGW-w64 components have their own permissive notices. Consult the exact toolchain's `LICENSE.txt`, `COPYING*`, and source notices when changing or redistributing the build tools.
 

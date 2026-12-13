@@ -208,12 +208,12 @@ static LRESULT CALLBACK panel_proc(HWND window, UINT message, WPARAM wparam, LPA
     case WM_CREATE: {
         LVCOLUMNW column;
         int index;
-        static WCHAR *columns[] = {L"Window title", L"Application", L"Naming mode", L"Status"};
+        static WCHAR *columns[] = {L"Taskbar / Alt+Tab title", L"Application", L"Naming mode", L"Status"};
         panel = window; dpi = (int)GetDpiForWindow(window); if (!dpi) dpi = 96;
         background = CreateSolidBrush(RGB(247, 249, 252)); create_fonts();
         heading = control(window, L"STATIC", L"Manage windows", SS_NOPREFIX, 0);
         SendMessageW(heading, WM_SETFONT, (WPARAM)heading_font, TRUE);
-        subtitle = control(window, L"STATIC", L"Choose a window, select its naming mode, then apply. ChatGPT can follow its active chat automatically.", SS_NOPREFIX, 0);
+        subtitle = control(window, L"STATIC", L"Choose a window and customize its taskbar title. ChatGPT can follow its active chat automatically.", SS_NOPREFIX, 0);
         automatic_check = control(window, L"BUTTON", L"Automatic ChatGPT titles by default", BS_AUTOCHECKBOX | WS_TABSTOP, ID_DEFAULT_AUTO);
         SendMessageW(automatic_check, BM_SETCHECK, AWN_DefaultAutomatic() ? BST_CHECKED : BST_UNCHECKED, 0);
         find_edit = control(window, L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, ID_FIND_WINDOW);
@@ -233,7 +233,7 @@ static LRESULT CALLBACK panel_proc(HWND window, UINT message, WPARAM wparam, LPA
         selection_label = control(window, L"STATIC", L"Select an open window to manage its title.", SS_NOPREFIX | SS_ENDELLIPSIS, ID_SELECTION_LABEL);
         mode_label = control(window, L"STATIC", L"Naming mode", SS_NOPREFIX, 0);
         mode_box = control(window, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, ID_MODE);
-        custom_label = control(window, L"STATIC", L"Custom title", SS_NOPREFIX, 0);
+        custom_label = control(window, L"STATIC", L"Custom taskbar title", SS_NOPREFIX, 0);
         custom_edit = control(window, L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, ID_CUSTOM_TITLE);
         SendMessageW(custom_edit, EM_SETLIMITTEXT, CUSTOM_CAP - 1, 0);
         message_label = control(window, L"STATIC", L"Other applications stay unchanged until you assign a custom title.", SS_NOPREFIX, 0);
