@@ -1,0 +1,324 @@
+{
+  "version": "1.1.2",
+  "validated_at_utc": "2026-12-13T13:15:31.673383+00:00",
+  "source_code_commit": "c3b7c93103338232360457727db7307a1e44a930",
+  "platform": "Windows 11 x64, build 26100",
+  "integration": {
+    "checks": [
+      {
+        "check": "fixture opens: ChatGPT.exe",
+        "passed": true
+      },
+      {
+        "check": "fixture opens: OtherApp.exe",
+        "passed": true
+      },
+      {
+        "check": "inspection reads accessibility title without changing caption",
+        "passed": true
+      },
+      {
+        "check": "automatic initial caption",
+        "passed": true
+      },
+      {
+        "check": "automatic chat switch",
+        "passed": true
+      },
+      {
+        "check": "fixture opens: ChatGPT.exe",
+        "passed": true
+      },
+      {
+        "check": "new window detected",
+        "passed": true
+      },
+      {
+        "check": "tool windows and other process names excluded",
+        "passed": true
+      },
+      {
+        "check": "pause stops automatic updates",
+        "passed": true
+      },
+      {
+        "check": "manual refresh works while paused",
+        "passed": true
+      },
+      {
+        "check": "Unicode and line-break normalization",
+        "passed": true
+      },
+      {
+        "check": "empty titles preserve last caption",
+        "passed": true
+      },
+      {
+        "check": "unrelated document ID rejected",
+        "passed": true
+      },
+      {
+        "check": "provider recovers after title unavailable",
+        "passed": true
+      },
+      {
+        "check": "minimized window refreshes after restore",
+        "passed": true
+      },
+      {
+        "check": "duplicate launch exits and original keeps running",
+        "passed": true
+      },
+      {
+        "check": "startup toggle writes quoted user-only command and removes it",
+        "passed": true
+      },
+      {
+        "check": "controlled provider ready for resource check",
+        "passed": true
+      },
+      {
+        "check": "window filter: AWN test \u2014 Beta",
+        "passed": true
+      },
+      {
+        "check": "repeated refresh handle count remains bounded",
+        "passed": true,
+        "before": 276,
+        "after": 276,
+        "scope": "One selected synthetic accessibility provider"
+      },
+      {
+        "check": "Manage windows panel opens",
+        "passed": true
+      },
+      {
+        "check": "all synthetic rows ready for sorting",
+        "passed": true
+      },
+      {
+        "check": "title header sorts ascending",
+        "passed": true
+      },
+      {
+        "check": "title header toggles descending",
+        "passed": true
+      },
+      {
+        "check": "application header sorts ascending",
+        "passed": true
+      },
+      {
+        "check": "application header toggles descending",
+        "passed": true
+      },
+      {
+        "check": "naming mode header sorts ascending",
+        "passed": true
+      },
+      {
+        "check": "naming mode header toggles descending",
+        "passed": true
+      },
+      {
+        "check": "status header sorts ascending",
+        "passed": true
+      },
+      {
+        "check": "status header toggles descending",
+        "passed": true
+      },
+      {
+        "check": "sorting retains the selected window and unsaved title",
+        "passed": true
+      },
+      {
+        "check": "active sort survives a live caption change and refresh",
+        "passed": true
+      },
+      {
+        "check": "live row reordering preserves the custom title draft",
+        "passed": true
+      },
+      {
+        "check": "window filter: OtherApp.exe",
+        "passed": true
+      },
+      {
+        "check": "other applications offer unchanged/custom modes only",
+        "passed": true
+      },
+      {
+        "check": "empty custom title is rejected without changing the window",
+        "passed": true
+      },
+      {
+        "check": "automatic list refresh preserves unsaved custom text",
+        "passed": true
+      },
+      {
+        "check": "custom title applies to another application",
+        "passed": true
+      },
+      {
+        "check": "selected-window label tracks its updated caption",
+        "passed": true
+      },
+      {
+        "check": "selected window stays visible after its filtered caption changes",
+        "passed": true
+      },
+      {
+        "check": "custom title is maintained after application reset",
+        "passed": true
+      },
+      {
+        "check": "custom titles also apply while minimized",
+        "passed": true
+      },
+      {
+        "check": "Stop renaming releases the selected application caption",
+        "passed": true
+      },
+      {
+        "check": "custom mode can be re-enabled",
+        "passed": true
+      },
+      {
+        "check": "ChatGPT still follows chat changes independently",
+        "passed": true
+      },
+      {
+        "check": "window filter: AWN test \u2014 Beta",
+        "passed": true
+      },
+      {
+        "check": "a single ChatGPT window can be excluded",
+        "passed": true
+      },
+      {
+        "check": "ChatGPT supports a custom title",
+        "passed": true
+      },
+      {
+        "check": "custom ChatGPT title takes priority over automatic title",
+        "passed": true
+      },
+      {
+        "check": "ChatGPT switches back to automatic titles",
+        "passed": true
+      },
+      {
+        "check": "explicit automatic choice survives disabling the default",
+        "passed": true
+      },
+      {
+        "check": "default automatic policy can be disabled independently",
+        "passed": true
+      },
+      {
+        "check": "default automatic titles can be restored",
+        "passed": true
+      },
+      {
+        "check": "closing the panel leaves the updater running",
+        "passed": true
+      },
+      {
+        "check": "Manage windows can be reopened",
+        "passed": true
+      },
+      {
+        "check": "custom choices survive an updater restart",
+        "passed": true
+      },
+      {
+        "check": "previous executable startup registration migrates to the renamed EXE",
+        "passed": true
+      },
+      {
+        "check": "automatic per-window choice survives restart",
+        "passed": true
+      },
+      {
+        "check": "stale window identity cannot inherit an old custom title",
+        "passed": true
+      },
+      {
+        "check": "fixture opens: OtherApp.exe",
+        "passed": true
+      },
+      {
+        "check": "a reopened application starts unmanaged",
+        "passed": true
+      },
+      {
+        "check": "clean exit",
+        "passed": true
+      },
+      {
+        "check": "global screen-reader setting preserved",
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "release_audit": {
+    "passed": true,
+    "executable_sha256": "673e107684d4b09fa8c332e0995f28f5fa2c60b02055f92eeddfacbbd70a313c",
+    "reproducible_rebuild": true,
+    "isolated_folder_with_system_path_only": true,
+    "binary_audit": {
+      "passed": true,
+      "architecture": "x64",
+      "bytes": 59392,
+      "sha256": "673e107684d4b09fa8c332e0995f28f5fa2c60b02055f92eeddfacbbd70a313c",
+      "imports": [
+        "KERNEL32.dll",
+        "USER32.dll",
+        "SHELL32.dll",
+        "ole32.dll",
+        "OLEAUT32.dll",
+        "OLEACC.dll",
+        "ADVAPI32.dll",
+        "GDI32.dll",
+        "COMCTL32.dll"
+      ],
+      "clr_header": false,
+      "delay_imports": false,
+      "aslr": true,
+      "nx": true,
+      "high_entropy_va": true
+    },
+    "isolated_native_manager_opened": true,
+    "native_manager_title": "Manage windows \u2014 Taskbar Title Manager",
+    "live_window_count": 12,
+    "available_document_title_count": 7,
+    "private_report_published": false,
+    "scope": "Current Windows machine; this is not a separate clean-VM test."
+  },
+  "static_analysis": {
+    "passed": true,
+    "diagnostics": 0,
+    "tool": "LLVM/Clang 23.1.7",
+    "files": [
+      "src/auto_window_naming.c",
+      "src/window_rules.c",
+      "src/manage_windows.c"
+    ]
+  },
+  "native_panel_layout_check": {
+    "baseline_visual_inspection_version": "1.1.0",
+    "current_manager_title": "Manage windows \u2014 Taskbar Title Manager",
+    "current_native_controls_passed": true,
+    "scope": "Native header-click integration checks at the current display configuration verify ascending/descending sorting on all four columns, live ordering, selection and draft preservation. No fresh visual layout inspection was performed."
+  },
+  "authenticode": "unsigned",
+  "private_titles_or_screenshots_published": false,
+  "limits": [
+    "No separate clean Windows VM tested.",
+    "No separate Windows 10 or ARM64 machine tested.",
+    "Other applications can block or ignore caption changes.",
+    "Only the current physical DPI configuration was inspected."
+  ]
+}
