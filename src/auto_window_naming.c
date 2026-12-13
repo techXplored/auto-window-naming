@@ -12,15 +12,12 @@
 #include <initguid.h>
 #include <oleacc.h>
 #include <uiautomation.h>
+#include "app.h"
 
-#define APP_NAME L"Auto Window Naming"
 #define APP_CLASS L"TechXplored.AutoWindowNaming.1"
 #define APP_MUTEX L"Local\\TechXplored.AutoWindowNaming.1"
-#define APP_VERSION L"1.0.0"
 #define RUN_VALUE L"TechXplored Auto Window Naming"
 #define RUN_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
-#define TITLE_CAP 2048
-#define MAX_WINDOWS 128
 #define POLL_MS 750
 #define WM_TRAY (WM_APP + 1)
 #define WM_CONTROL (WM_APP + 2)
@@ -48,6 +45,7 @@ typedef struct WindowEntry {
     HWND window;
     HWND renderer;
     DWORD pid;
+    FILETIME created;
     BOOL seen;
     ULONGLONG refreshed;
     IUIAutomationElement *root;
@@ -62,6 +60,8 @@ typedef struct TitleReader {
     BOOL apply;
     LONG found;
     LONG readable;
+    WindowInfo windows[MAX_WINDOWS];
+    int window_count;
 } TitleReader;
 
 static HINSTANCE g_instance;
@@ -70,15 +70,16 @@ static HANDLE g_stop, g_refresh, g_worker;
 static volatile LONG g_paused;
 static UINT g_taskbar_created;
 static NOTIFYICONDATAW g_tray;
+static BOOL g_legacy_startup;
 
-static void copy_text(WCHAR *out, size_t capacity, const WCHAR *in) {
+void copy_text(WCHAR *out, size_t capacity, const WCHAR *in) {
     size_t i = 0;
     if (!capacity) return;
     while (in && in[i] && i + 1 < capacity) { out[i] = in[i]; ++i; }
     out[i] = 0;
 }
 
-static BOOL append_text(WCHAR *out, size_t capacity, const WCHAR *in) {
+BOOL append_text(WCHAR *out, size_t capacity, const WCHAR *in) {
     size_t length = (size_t)lstrlenW(out), extra = (size_t)lstrlenW(in);
     if (length + extra >= capacity) return FALSE;
     copy_text(out + length, capacity - length, in);
@@ -89,7 +90,7 @@ static BOOL space_char(WCHAR c) {
     return c == L' ' || c == L'\t' || c == L'\r' || c == L'\n' || c == 0x00A0;
 }
 
-static void normalize_title(WCHAR *out, size_t capacity, const WCHAR *in) {
+void normalize_title(WCHAR *out, size_t capacity, const WCHAR *in) {
     size_t length = 0;
     BOOL gap = FALSE;
     while (in && space_char(*in)) ++in;
@@ -176,23 +177,6 @@ static void destroy_reader(TitleReader *reader) {
     if (reader->uia) IUIAutomation_Release(reader->uia);
 }
 
-static BOOL target_window(HWND window, DWORD *pid) {
-    static WCHAR name[256], image[32768];
-    DWORD length = ARRAYSIZE(image);
-    HANDLE process;
-    WCHAR *basename;
-    if (!IsWindowVisible(window) || (GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOOLWINDOW)) return FALSE;
-    if (!GetClassNameW(window, name, ARRAYSIZE(name)) || lstrcmpW(name, L"Chrome_WidgetWin_1")) return FALSE;
-    GetWindowThreadProcessId(window, pid);
-    process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, *pid);
-    if (!process) return FALSE;
-    if (!QueryFullProcessImageNameW(process, 0, image, &length)) { CloseHandle(process); return FALSE; }
-    CloseHandle(process);
-    basename = image + length;
-    while (basename > image && basename[-1] != L'\\' && basename[-1] != L'/') --basename;
-    return lstrcmpiW(basename, L"ChatGPT.exe") == 0;
-}
-
 typedef struct RendererSearch { HWND found; } RendererSearch;
 static BOOL CALLBACK find_renderer(HWND child, LPARAM parameter) {
     RendererSearch *search = (RendererSearch *)parameter;
@@ -246,60 +230,77 @@ static BOOL read_title(TitleReader *reader, WindowEntry *entry, WCHAR *title) {
 static BOOL CALLBACK visit_window(HWND window, LPARAM parameter) {
     TitleReader *reader = (TitleReader *)parameter;
     WindowEntry *entry = NULL;
-    DWORD pid = 0;
     int index;
-    static WCHAR title[TITLE_CAP], current[TITLE_CAP], normalized[TITLE_CAP];
+    static WindowInfo info, verified;
+    static WindowRule rule;
+    static WCHAR title[TITLE_CAP], normalized[TITLE_CAP];
     const WCHAR *status = L"Title temporarily unavailable";
     if (g_stop && WaitForSingleObject(g_stop, 0) == WAIT_OBJECT_0) return FALSE;
-    if (!target_window(window, &pid)) return TRUE;
+    if (!AWN_WindowInfo(window, &info) || (reader->report && !info.chatgpt)) return TRUE;
     ++reader->found;
-    for (index = 0; index < MAX_WINDOWS; ++index) {
-        if (reader->entries[index].window == window && reader->entries[index].pid == pid) {
-            entry = &reader->entries[index]; break;
-        }
-    }
-    if (!entry) {
+    info.mode = reader->report ? MODE_AUTO : AWN_GetRule(&info, &rule);
+    title[0] = 0;
+    if (info.mode == MODE_OFF) status = L"Not managed";
+    else if (!reader->apply && !reader->report) status = L"Paused";
+    else if (info.mode == MODE_CUSTOM) { copy_text(title, TITLE_CAP, rule.custom); status = L"OK"; }
+    else if (IsIconic(window)) status = L"Minimized; refreshes when restored";
+    else {
         for (index = 0; index < MAX_WINDOWS; ++index) {
-            if (!reader->entries[index].window) {
-                entry = &reader->entries[index]; entry->window = window; entry->pid = pid; break;
+            if (reader->entries[index].window == window && reader->entries[index].pid == info.identity.pid &&
+                reader->entries[index].created.dwLowDateTime == info.identity.process_created.dwLowDateTime &&
+                reader->entries[index].created.dwHighDateTime == info.identity.process_created.dwHighDateTime) {
+                entry = &reader->entries[index]; break;
             }
         }
+        if (!entry) {
+            for (index = 0; index < MAX_WINDOWS; ++index) {
+                if (!reader->entries[index].window) {
+                    entry = &reader->entries[index]; entry->window = window;
+                    entry->pid = info.identity.pid; entry->created = info.identity.process_created; break;
+                }
+            }
+        }
+        if (entry) {
+            entry->seen = TRUE;
+            if (read_title(reader, entry, title)) { ++reader->readable; status = L"OK"; }
+        }
     }
-    if (!entry) return TRUE;
-    entry->seen = TRUE;
-    title[0] = current[0] = 0;
-    GetWindowTextW(window, current, TITLE_CAP);
-    if (IsIconic(window)) status = L"Minimized; refreshes when restored";
-    else if (read_title(reader, entry, title)) {
-        ++reader->readable;
-        status = L"OK";
-        if (reader->apply && lstrcmpW(current, title)) {
-            DWORD_PTR result = 0;
-            /* Revalidate identity immediately before changing a caption. */
-            DWORD current_pid = 0;
-            GetWindowThreadProcessId(window, &current_pid);
-            if (current_pid != entry->pid || !SendMessageTimeoutW(window, WM_SETTEXT, 0,
-                (LPARAM)title, SMTO_ABORTIFHUNG | SMTO_ERRORONEXIT | SMTO_BLOCK, 250, &result) || !result)
-                status = L"Caption update unavailable; will retry";
+    if (title[0] && reader->apply && lstrcmpW(info.caption, title)) {
+        DWORD_PTR result = 0;
+        if (!AWN_WindowInfo(window, &verified) || !AWN_SameWindow(&info.identity, &verified.identity) ||
+            (rule.identity.tag && rule.identity.tag != verified.identity.tag)) status = L"Window changed; will retry";
+        else if (!SendMessageTimeoutW(window, WM_SETTEXT, 0, (LPARAM)title,
+                SMTO_ABORTIFHUNG | SMTO_ERRORONEXIT | SMTO_BLOCK, 250, &result) || !result)
+            status = GetLastError() == ERROR_ACCESS_DENIED ? L"Access denied" : L"Caption update unavailable";
+        else {
+            GetWindowTextW(window, info.caption, TITLE_CAP);
+            status = lstrcmpW(info.caption, title) ? L"Application did not accept title" : L"OK";
         }
     }
     if (reader->report) {
-        normalize_title(normalized, TITLE_CAP, current);
+        normalize_title(normalized, TITLE_CAP, info.caption);
         report_text(reader->report, normalized); report_text(reader->report, L"\t");
         report_text(reader->report, title); report_text(reader->report, L"\t");
         report_text(reader->report, status); report_text(reader->report, L"\r\n");
     }
+    copy_text(info.status, ARRAYSIZE(info.status), status);
+    if (reader->window_count < MAX_WINDOWS) reader->windows[reader->window_count++] = info;
     return TRUE;
 }
 
 static void refresh_titles(TitleReader *reader, BOOL apply) {
     int index;
     reader->found = reader->readable = 0;
+    reader->window_count = 0;
     reader->apply = apply;
     for (index = 0; index < MAX_WINDOWS; ++index) reader->entries[index].seen = FALSE;
     EnumWindows(visit_window, (LPARAM)reader);
     for (index = 0; index < MAX_WINDOWS; ++index)
         if (!reader->entries[index].seen) release_entry(&reader->entries[index]);
+    if (!reader->report && g_window) {
+        AWN_PublishWindows(reader->windows, reader->window_count);
+        PostMessageW(g_window, WM_SNAPSHOT, 0, 0);
+    }
 }
 
 static DWORD WINAPI title_worker(void *unused) {
@@ -319,7 +320,8 @@ static DWORD WINAPI title_worker(void *unused) {
     }
     for (;;) {
         if (WaitForSingleObject(g_stop, 0) == WAIT_OBJECT_0) break;
-        if (forced || !InterlockedCompareExchange(&g_paused, 0, 0)) refresh_titles(reader, TRUE);
+        refresh_titles(reader, forced || !InterlockedCompareExchange(&g_paused, 0, 0));
+        AWN_PruneRules();
         waited = WaitForMultipleObjects(2, signals, FALSE, POLL_MS);
         if (waited == WAIT_OBJECT_0 || waited == WAIT_FAILED) break;
         forced = waited == WAIT_OBJECT_0 + 1;
@@ -335,7 +337,7 @@ static BOOL startup_command(WCHAR *command, size_t capacity) {
     DWORD length = GetModuleFileNameW(NULL, path, ARRAYSIZE(path));
     if (!length || length >= ARRAYSIZE(path)) return FALSE;
     copy_text(command, capacity, L"\"");
-    return append_text(command, capacity, path) && append_text(command, capacity, L"\"");
+    return append_text(command, capacity, path) && append_text(command, capacity, L"\" --background");
 }
 
 static BOOL startup_enabled(void) {
@@ -343,13 +345,27 @@ static BOOL startup_enabled(void) {
     static WCHAR actual[32770], expected[32770];
     DWORD size = sizeof(actual), type = 0;
     LSTATUS result;
+    g_legacy_startup = FALSE;
     if (!startup_command(expected, ARRAYSIZE(expected))) return FALSE;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, RUN_KEY, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS) return FALSE;
     result = RegQueryValueExW(key, RUN_VALUE, NULL, &type, (BYTE *)actual, &size);
     RegCloseKey(key);
     if (result != ERROR_SUCCESS || type != REG_SZ || size < sizeof(WCHAR) ||
         size > sizeof(actual) || size % sizeof(WCHAR) || actual[size / sizeof(WCHAR) - 1] != 0) return FALSE;
-    return !lstrcmpiW(actual, expected);
+    if (!lstrcmpiW(actual, expected)) return TRUE;
+    /* Recognize the 1.0 startup command after replacing an older EXE. */
+    expected[lstrlenW(expected) - 13] = 0;
+    g_legacy_startup = !lstrcmpiW(actual, expected);
+    return g_legacy_startup;
+}
+
+static void upgrade_startup_registration(void) {
+    static WCHAR command[32770];
+    HKEY key;
+    if (!startup_enabled() || !g_legacy_startup || !startup_command(command, ARRAYSIZE(command))) return;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, RUN_KEY, 0, KEY_SET_VALUE, &key) != ERROR_SUCCESS) return;
+    RegSetValueExW(key, RUN_VALUE, 0, REG_SZ, (const BYTE *)command, ((DWORD)lstrlenW(command) + 1) * sizeof(WCHAR));
+    RegCloseKey(key);
 }
 
 static void toggle_startup(void) {
@@ -381,13 +397,13 @@ static void add_tray(void) {
     g_tray.hIcon = LoadIconW(g_instance, MAKEINTRESOURCEW(1));
     if (!g_tray.hIcon) g_tray.hIcon = LoadIconW(NULL, IDI_APPLICATION);
     copy_text(g_tray.szTip, ARRAYSIZE(g_tray.szTip),
-              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — ChatGPT titles");
+              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — window titles");
     Shell_NotifyIconW(NIM_ADD, &g_tray);
 }
 
 static void update_tray(void) {
     copy_text(g_tray.szTip, ARRAYSIZE(g_tray.szTip),
-              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — ChatGPT titles");
+              g_paused ? APP_NAME L" (paused)" : APP_NAME L" — window titles");
     g_tray.uFlags = NIF_TIP;
     Shell_NotifyIconW(NIM_MODIFY, &g_tray);
 }
@@ -397,6 +413,9 @@ static void show_menu(void) {
     POINT point;
     UINT choice;
     if (!menu) return;
+    AppendMenuW(menu, MF_STRING, CMD_MANAGE, L"Manage windows…");
+    SetMenuDefaultItem(menu, CMD_MANAGE, FALSE);
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(menu, MF_STRING, CMD_REFRESH, L"Update titles now");
     AppendMenuW(menu, MF_STRING | (g_paused ? MF_CHECKED : 0), CMD_PAUSE, L"Pause automatic titles");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
@@ -416,13 +435,15 @@ static void show_menu(void) {
 static LRESULT CALLBACK app_window(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (g_taskbar_created && message == g_taskbar_created) { add_tray(); return 0; }
     switch (message) {
+    case WM_SNAPSHOT: AWN_ManagerRefresh(); return 0;
     case WM_TRAY:
         if (lparam == WM_RBUTTONUP || lparam == WM_CONTEXTMENU) show_menu();
-        else if (lparam == WM_LBUTTONDBLCLK) SetEvent(g_refresh);
+        else if (lparam == WM_LBUTTONDBLCLK) AWN_ShowManager(g_instance, g_window, g_refresh);
         return 0;
     case WM_CONTROL:
     case WM_COMMAND:
         switch (LOWORD(wparam)) {
+        case CMD_MANAGE: AWN_ShowManager(g_instance, g_window, g_refresh); break;
         case CMD_REFRESH: SetEvent(g_refresh); break;
         case CMD_PAUSE:
             InterlockedExchange(&g_paused, message == WM_CONTROL ? 1 : !g_paused);
@@ -431,11 +452,12 @@ static LRESULT CALLBACK app_window(HWND window, UINT message, WPARAM wparam, LPA
         case CMD_STARTUP: toggle_startup(); break;
         case CMD_ABOUT:
             MessageBoxW(window, APP_NAME L" " APP_VERSION L"\r\n\r\n"
-                L"Keeps ChatGPT window captions matched to their active chats.\r\n"
+                L"Automatic ChatGPT titles and custom titles for selected windows.\r\n"
                 L"Free software by TechXplored.\r\n\r\n"
                 L"Windows 10/11 x64. No additional runtime installation.\r\n"
-                L"Reads accessibility document titles only. No network requests.\r\n"
-                L"Minimized windows refresh when restored.\r\n\r\n"
+                L"Choose Manage windows from the tray menu.\r\n"
+                L"Window choices and custom titles are saved for your account.\r\n"
+                L"No conversation messages or network requests.\r\n\r\n"
                 L"https://techxplored.xyz/tools/auto-window-naming.html", APP_NAME, MB_OK); break;
         case CMD_EXIT: DestroyWindow(window); break;
         }
@@ -449,6 +471,7 @@ static LRESULT CALLBACK app_window(HWND window, UINT message, WPARAM wparam, LPA
         return 0;
     case WM_CLOSE: DestroyWindow(window); return 0;
     case WM_DESTROY:
+        AWN_CloseManager();
         SetEvent(g_stop);
         Shell_NotifyIconW(NIM_DELETE, &g_tray);
         PostQuitMessage(0); return 0;
@@ -487,6 +510,8 @@ void mainCRTStartup(void) {
     HANDLE mutex = NULL;
     MSG message;
     WNDCLASSEXW klass;
+    BOOL show_manager = TRUE;
+    AWN_InitializeModel();
     arguments = CommandLineToArgvW(GetCommandLineW(), &count);
     if (!arguments) ExitProcess(2);
     if (count > 1) {
@@ -501,23 +526,30 @@ void mainCRTStartup(void) {
         else if (!lstrcmpW(arguments[1], L"--pause")) code = CMD_PAUSE;
         else if (!lstrcmpW(arguments[1], L"--resume")) code = CMD_RESUME;
         else if (!lstrcmpW(arguments[1], L"--refresh")) code = CMD_REFRESH;
-        if (code && count == 2) {
+        else if (!lstrcmpW(arguments[1], L"--manage")) code = CMD_MANAGE;
+        if (code && count == 2 && (code != CMD_MANAGE || existing)) {
             if (existing) PostMessageW(existing, WM_CONTROL, (WPARAM)code, 0);
             LocalFree(arguments); ExitProcess(existing ? 0 : 4);
         }
-        MessageBoxW(NULL, L"Run without arguments for automatic titles.\r\n\r\n"
+        if (count == 2 && (!lstrcmpW(arguments[1], L"--background") || !lstrcmpW(arguments[1], L"--manage"))) {
+            show_manager = !lstrcmpW(arguments[1], L"--manage");
+        } else {
+        MessageBoxW(NULL, L"Run without arguments to open Manage windows.\r\n\r\n"
+             L"--manage  Open the window manager\r\n"
+             L"--background  Run only in the notification area\r\n"
              L"--inspect <report.tsv>  Read titles without changing them\r\n"
              L"--once  Update captions once, then exit\r\n"
              L"--pause | --resume | --refresh | --quit  Control the running utility",
              APP_NAME, MB_OK);
         LocalFree(arguments); ExitProcess(2);
+        }
     }
     LocalFree(arguments);
     mutex = CreateMutexW(NULL, TRUE, APP_MUTEX);
     if (!mutex) ExitProcess(2);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         existing = FindWindowW(APP_CLASS, NULL);
-        if (existing) PostMessageW(existing, WM_CONTROL, CMD_REFRESH, 0);
+        if (existing) PostMessageW(existing, WM_CONTROL, show_manager ? CMD_MANAGE : CMD_REFRESH, 0);
         CloseHandle(mutex); ExitProcess(0);
     }
     g_instance = GetModuleHandleW(NULL);
@@ -532,11 +564,15 @@ void mainCRTStartup(void) {
     g_window = CreateWindowExW(WS_EX_TOOLWINDOW, APP_CLASS, APP_NAME, WS_OVERLAPPED,
                               0, 0, 0, 0, NULL, NULL, g_instance, NULL);
     if (!g_window) ExitProcess(2);
+    upgrade_startup_registration();
     g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     add_tray();
     g_worker = CreateThread(NULL, 0, title_worker, NULL, 0, NULL);
     if (!g_worker) { DestroyWindow(g_window); ExitProcess(2); }
-    while (GetMessageW(&message, NULL, 0, 0) > 0) { TranslateMessage(&message); DispatchMessageW(&message); }
+    if (show_manager) AWN_ShowManager(g_instance, g_window, g_refresh);
+    while (GetMessageW(&message, NULL, 0, 0) > 0) {
+        if (!AWN_ManagerMessage(&message)) { TranslateMessage(&message); DispatchMessageW(&message); }
+    }
     SetEvent(g_stop);
     /* A stuck accessibility provider cannot keep the utility alive on Exit. */
     WaitForSingleObject(g_worker, 2000);

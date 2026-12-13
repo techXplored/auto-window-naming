@@ -1,17 +1,19 @@
-# Validation for version 1.0.0
+# Validation for version 1.1.0
 
 Validated on Windows 11 x64, build 26100. The release is unsigned.
 
-The release executable passed 20 integration checks using an original synthetic Windows accessibility provider. The checks covered initial caption updates, chat title changes, newly opened windows, exclusion of tool windows and other executable names, read-only inspection, pause/resume, manual refresh while paused, Unicode/line-break handling, empty/unavailable titles, document-ID filtering, minimized/restore behavior, duplicate launches, startup registration/removal, stable process handle count during repeated refresh, clean exit, and preservation of the global screen-reader setting.
+All **51 integration checks passed**. They cover the original automatic ChatGPT behavior and the native Manage windows panel: choosing individual windows, rejecting empty titles, preserving unsaved edits, maintaining custom titles on another application and ChatGPT, excluding one ChatGPT window, restoring automatic mode, changing default policy while keeping explicit choices, closing/reopening the panel, persistence across updater restarts, rejection of stale window identities, unmanaged replacement windows, startup registration and quiet-startup migration, pause/resume, Unicode, minimized/restore behavior, clean exit, and preservation of the global screen-reader setting.
 
-The packaged executable also read available document titles from live ChatGPT desktop windows and corrected an intentionally stale caption on the Auto Window Naming chat window. This caption-only test did not navigate or edit any conversation. In the live inspection, 5 out of 10 windows exposed a readable title; others were minimized or temporarily unavailable.
+The repeated-refresh resource check uses one controlled synthetic accessibility provider so activity in the user's other ChatGPT windows does not distort the handle comparison. The test runner preserves and restores this application's existing preferences and startup setting. Its test fixtures do not navigate or edit real conversations.
 
-The EXE launched successfully from a fresh folder containing only that EXE, with PATH restricted to the Windows system directory. PE import inspection found only seven Windows system DLLs, no delay-load imports, and no CLR header. The freestanding build links no C runtime or compiler runtime. ASLR, high-entropy address space, and NX flags are present. A second build produced identical bytes.
+The native panel was also inspected with desktop accessibility and screenshots. A custom title was applied to a synthetic application while a synthetic ChatGPT window retained automatic chat titles. No private window screenshots or diagnostic title reports are published.
 
-No separate clean Windows VM was tested. Windows 10 and ARM64 have not been tested on separate machines. The DLL audit covers direct imports; Windows supplies the internal dependencies of its own accessibility/COM components. These checks do not prove compatibility with every Windows/ChatGPT version or eliminate unsigned-download reputation warnings.
+The release audit rebuilt identical bytes, inspected the PE, and opened the actual native management panel from a folder containing only the EXE, with PATH limited to Windows System32. Direct imports are nine Windows system DLLs, including the operating system's GDI and common-controls components. No CLR header, delay imports, C runtime, or compiler runtime is linked. ASLR, high-entropy address space, and NX are enabled. The C sources passed the LLVM/Clang 23.1.7 static analyzer without diagnostics.
 
-SHA-256 of AutoWindowNaming.exe: `dfc9e927ae34317f6bf6edc94bcca5388ed8984a085cf04e80c5b1d14ea14c23`
+The diagnostic reader also read 7 available titles from 12 live ChatGPT windows; others were minimized or unavailable. Live inspection read document titles without editing conversations. Individual inaccessible/elevated/protected applications and applications that ignore external captions remain subject to Windows/application restrictions.
 
-## Repeat the integration checks
+No separate clean Windows VM, Windows 10 machine, or ARM64 machine was tested. Native layout was inspected at the current display configuration; multiple physical DPI configurations were not exhaustively tested. The DLL audit covers direct imports rather than every internal dependency of Windows. Static analysis and passing tests do not prove the absence of defects.
 
-Close any running Auto Window Naming instance and any earlier title-update script. Build with `build.cmd`, set `LLVM_MINGW`, then run `python tests/integration_test.py` using a development Python installation. The test fixture runs under the names ChatGPT.exe and OtherApp.exe so executable-name filtering is exercised. It does not run a real ChatGPT instance or alter conversation contents. Test outputs are written under the ignored `build/test-results/` directory.
+SHA-256 of AutoWindowNaming.exe: `9d9c855ffcbbdfb79a8c869cf3e4bd12dfc39c6bf9a2cde235397ea99a42b8f8`
+
+Detailed outcomes and provenance: [validation/v1.1.0](validation/v1.1.0/). Repeat checks with `python tests/integration_test.py` and `python tools/verify_release.py` after building. Development Python and LLVM-MinGW are needed for these source checks; download users need neither.

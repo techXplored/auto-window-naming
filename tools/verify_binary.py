@@ -37,7 +37,7 @@ while any(data[position:position + 20]):
     name_rva = struct.unpack_from('<I', data, position + 12)[0]
     imports.append(cstring(offset(name_rva)))
     position += 20
-expected = {'kernel32.dll', 'user32.dll', 'shell32.dll', 'ole32.dll', 'oleaut32.dll', 'oleacc.dll', 'advapi32.dll'}
+expected = {'kernel32.dll', 'user32.dll', 'shell32.dll', 'ole32.dll', 'oleaut32.dll', 'oleacc.dll', 'advapi32.dll', 'gdi32.dll', 'comctl32.dll'}
 assert {name.lower() for name in imports} == expected, imports
 assert struct.unpack_from('<II', data, optional + 112 + 13 * 8) == (0, 0), 'Unexpected delay imports'
 assert struct.unpack_from('<II', data, optional + 112 + 14 * 8) == (0, 0), 'Unexpected CLR runtime header'

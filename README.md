@@ -1,72 +1,95 @@
 # Auto Window Naming
 
-A small, free Windows utility from [TechXplored](https://techxplored.xyz/tools/auto-window-naming.html) that keeps each ChatGPT desktop window's taskbar and Alt+Tab caption matched to its active chat.
+Automatic ChatGPT window titles and custom names for selected application windows. A free, portable Windows utility from TechXplored, written in C.
 
-**Download the EXE and run it. No installer, AutoHotkey, .NET, Python, Visual C++ Redistributable, or other runtime installation is required.**
+**Download `AutoWindowNaming.exe` and run it. No installer, AutoHotkey, .NET, Python, Visual C++ Redistributable, or additional runtime installation is required.**
 
 ## Download and use
 
-Get `AutoWindowNaming.exe` from the [latest GitHub release](https://github.com/techXplored/auto-window-naming/releases/latest), or use the [TechXplored download page](https://techxplored.xyz/tools/auto-window-naming.html). The optional portable ZIP contains the same EXE and documentation. The EXE works by itself.
+Get the EXE from the [latest GitHub release](https://github.com/techXplored/auto-window-naming/releases/latest). The optional portable ZIP contains the same executable and documentation. The EXE works by itself. The TechXplored website listing is still being reviewed; GitHub is the current download location.
 
-1. Save the EXE in a folder where you want to keep it, then double-click it.
-2. Open ChatGPT desktop windows as usual. Their taskbar and Alt+Tab captions follow their active chat titles.
-3. Right-click the window icon in the Windows notification area for **Update titles now**, **Pause automatic titles**, **Start when I sign in**, and **Exit**. The icon may be in the notification area's overflow menu.
+1. Save the EXE in a folder where you want to keep it, then double-click it to open **Manage windows**.
+2. Select an open window. Use **Find a window or app** to narrow the list.
+3. Choose its **Naming mode** and select **Apply**:
 
-Automatic startup is off by default. Enabling it writes one setting for your current Windows account; no administrator access is needed. Choose the EXE's permanent folder before enabling it. If you move the file later, run it from its new location and enable startup again.
+| Mode | Behavior |
+| --- | --- |
+| Leave unchanged | Stop applying titles to this window. Its current caption remains until the application changes it. |
+| Automatic chat title | Follow the active chat title. This option is available for ChatGPT desktop windows. |
+| Custom title | Keep the title you enter, including when the application tries to reset it. Available for ChatGPT and other eligible application windows. |
 
-For removal, turn off **Start when I sign in**, choose **Exit**, and delete the EXE. Launching a second copy refreshes titles and exits without starting another watcher.
+Other applications start unmanaged. **Automatic ChatGPT titles by default** is enabled initially and covers ChatGPT windows without an explicit per-window choice. Turning it off leaves your explicit choices intact.
 
-If you previously used an AutoHotkey title updater, exit that script and remove its startup shortcut before using this utility. AutoHotkey does not have to be uninstalled if you use it for other scripts.
+**Stop renaming** disables the selected window's rule. **Close** hides the panel while the updater keeps running. Reopen the panel by double-clicking the EXE or the tray icon, or by choosing **Manage windows** from the tray menu. **Exit** in the tray menu stops the utility.
+
+Choices are saved for the current open window and survive a utility restart. A different or reopened window receives the defaults; custom names are not guessed from its application or previous title. Closed-window rules are discarded. Refreshes preserve text you have entered but not yet applied.
+
+## Startup and removal
+
+Right-click the notification-area icon and choose **Start when I sign in** to enable startup for your current Windows account. Startup is optional and off by default. Sign-in startup runs quietly in the notification area. Choose the EXE's permanent folder first; if you move it later, run it from the new location and enable startup again. An existing 1.0 startup entry for the same EXE is upgraded to quiet background mode.
+
+To remove the utility, turn off **Start when I sign in**, choose **Exit**, and delete the EXE. Saved choices are local to your account under `HKEY_CURRENT_USER\Software\TechXplored\AutoWindowNaming`; uninstalling by deleting the EXE does not erase these preferences. Exiting stops title enforcement; an application can retain its last caption until it updates the caption itself.
+
+If you previously used an AutoHotkey title updater, exit that script and remove its startup shortcut. AutoHotkey does not need to be uninstalled if you use it for other scripts.
 
 ## Requirements and limits
 
-- Windows 10 or Windows 11, **x64**, and the ChatGPT Windows desktop app. ARM64 and 32-bit Windows have not been validated.
-- Run under the same Windows account and at the same privilege level as ChatGPT. The EXE requests normal user privileges.
-- The normal polling interval is 750 milliseconds. Actual refresh time also depends on ChatGPT and Windows accessibility responding.
-- Minimized, suspended, or loading windows can temporarily retain an older caption. They refresh when restored and their accessibility title becomes available.
-- This changes the Windows caption, not the conversation name in ChatGPT. Browser tabs and other applications are outside its scope.
-- ChatGPT updates may change its accessibility structure and require a utility update.
-- The current release is unsigned. Windows may display an unknown-publisher or reputation warning. Release checksums are provided to verify the downloaded bytes; a checksum is not a code-signing certificate.
+- Windows 10 or Windows 11, **x64**. Runtime and integration validation was performed on Windows 11 x64; a separate Windows 10 or ARM64 machine was not tested.
+- Normal visible, titled application windows that Windows allows the utility to inspect. Tool windows, owned popups, and the utility's own windows are excluded. Windows can block changes to elevated or protected applications; run at the same account and privilege level as the target. The utility does not elevate itself.
+- Automatic chat titles require the ChatGPT Windows desktop app's accessibility document title. Browser tabs and active documents inside other applications are not automatically detected.
+- The normal polling interval is 750 ms. Refresh time also depends on Windows and ChatGPT responding. Minimized or suspended ChatGPT windows refresh when restored. Custom titles can also be applied to minimized windows.
+- A custom title is limited to 511 UTF-16 code units. Empty titles are rejected; line breaks are normalized to spaces. Some applications ignore external caption changes or show separate taskbar text; their behavior is not guaranteed.
+- ChatGPT updates can change its accessibility structure and require a utility update.
+- The release is unsigned. Windows may display an unknown-publisher or reputation warning. Published checksums identify the downloaded bytes; they are not a signing certificate.
 
 ## Privacy
 
-The utility reads the accessibility **document title**, which ChatGPT exposes as the active chat name. It does not collect message text, send keystrokes, change conversations, or make network requests. It leaves the global Windows screen-reader setting unchanged. No logs or chat titles are saved during normal use.
+The panel reads window captions and application executable names to list open windows. Automatic ChatGPT mode reads its accessibility **document title**, not conversation messages. Custom titles, per-window identities, and the default automatic setting are saved locally for your current Windows account. Original window captions and automatic chat titles are not saved as preferences.
 
-The optional `--inspect` command writes captions and document titles to the report path you explicitly supply; those titles can contain private information. Diagnostic reports are not included in release archives.
+The utility makes no network requests, sends no keystrokes to managed applications, edits no conversations, and leaves the global Windows screen-reader setting unchanged. Normal operation creates no logs.
+
+The optional `--inspect` command saves current ChatGPT captions and accessibility titles to the report path you explicitly supply. Reports can contain private titles; they are excluded from Git and release archives.
 
 ## Command line
 
 ```text
-AutoWindowNaming.exe                       Run the tray utility
-AutoWindowNaming.exe --inspect report.tsv  Read titles into a UTF-8 TSV report
-AutoWindowNaming.exe --once                Update captions once and exit
-AutoWindowNaming.exe --refresh             Refresh the running utility
-AutoWindowNaming.exe --pause               Pause the running utility
-AutoWindowNaming.exe --resume              Resume the running utility
-AutoWindowNaming.exe --quit                Exit the running utility
+AutoWindowNaming.exe                       Open Manage windows and run the updater
+AutoWindowNaming.exe --manage              Open the panel, starting the updater if needed
+AutoWindowNaming.exe --background          Run in the notification area
+AutoWindowNaming.exe --inspect report.tsv  Read ChatGPT titles without changing captions
+AutoWindowNaming.exe --once                Apply current window choices once and exit
+AutoWindowNaming.exe --refresh             Refresh the running updater, even while paused
+AutoWindowNaming.exe --pause               Pause automatic title changes
+AutoWindowNaming.exe --resume              Resume title changes
+AutoWindowNaming.exe --quit                Exit the running updater
 ```
 
-Exit codes: `0` success, `2` initialization or argument error, `3` diagnostic report could not be opened, `4` no running instance for a control command. A successful inspection can contain unavailable titles; check each row's status.
+Exit codes: `0` success, `2` initialization or argument error, `3` diagnostic report could not be opened, `4` no running instance for a control command. A successful inspection can still contain unavailable titles; check each row's status.
 
-## Build from source
+## Build and repeat the checks
 
-Development tools are needed only to build the program, not to run a release download. The reference build uses the open-source **LLVM/Clang and MinGW-w64** toolchain. Visual Studio and the Microsoft .NET SDK are not used.
+Development tools are needed only to build or test the source. Release users need none of them. The reference build uses open-source **LLVM/Clang and MinGW-w64**, without Visual Studio or the .NET SDK.
 
-Download [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202), extract it, set `LLVM_MINGW` to that folder, and run:
+Download [LLVM-MinGW 20261202](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202), extract it, and run:
 
 ```bat
 set "LLVM_MINGW=C:\tools\llvm-mingw-20261202-ucrt-x86_64"
 build.cmd
 ```
 
-The result is `build\AutoWindowNaming.exe`. The freestanding C build links no C runtime, compiler runtime, C++ library, or third-party application framework. Its imported DLLs are Windows system components. `tools/verify_binary.py` checks the PE imports and security flags (Python is a development tool only).
+The result is `build\AutoWindowNaming.exe`. The freestanding C build links no C runtime, compiler runtime, C++ library, or third-party application framework. The GUI uses Windows' own common controls and drawing components.
 
-`tests/window_fixture.c` implements a synthetic accessibility provider for integration testing; it is never included in the portable download. See [VALIDATION.md](VALIDATION.md) for the tested scope and outstanding platform coverage.
+With a development Python installation, close the running updater and run:
 
-## Published checks
+```text
+python tests/integration_test.py
+python tools/verify_release.py
+```
 
-The [version 1.0.0 validation evidence](validation/v1.0.0/) includes the detailed pass/fail results and binary audit. The test runners and synthetic provider are public alongside the application source. Run `python tools/verify_release.py` after building to repeat the build-equality, import, and fresh-folder checks. Test outputs and diagnostic TSV files stay in the ignored build folder.
+The integration runner preserves/restores this application's settings and startup entry. Its synthetic provider verifies caption behavior without editing real conversations. The release audit repeats the build, checks the PE imports/security flags, and opens the native panel from an isolated folder with only the Windows system directory on PATH. Test outputs and private diagnostic TSV files remain under the ignored `build/` folder.
+
+Detailed pass/fail results are public in [validation/v1.1.0](validation/v1.1.0/). [VALIDATION.md](VALIDATION.md) records tested scope and limits. Earlier 1.0.0 results remain in [validation/v1.0.0](validation/v1.0.0/).
 
 ## License
 
-Original application code and documentation are available under the [MIT license](LICENSE). See [NOTICE.md](NOTICE.md) for build tools and operating system dependencies. This is an independent TechXplored utility, unaffiliated with OpenAI or Microsoft.
+Original code, icon, and documentation are available under the [MIT license](LICENSE). See [NOTICE.md](NOTICE.md) for build tools and Windows dependencies. This independent TechXplored utility is unaffiliated with OpenAI or Microsoft.
